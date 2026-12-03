@@ -23,3 +23,15 @@ test('existing meetings without titles retain the default calendar event title',
   assert.ok(meetingCalendar('elmbrook', meeting, 'https://deaconprojects.web.app', 0)
     .includes('SUMMARY:Deacon Meeting\r\n'));
 });
+
+test('calendar agenda includes assigned leaders and supports older items', () => {
+  const calendar = meetingCalendar('elmbrook', {
+    ...meeting,
+    agenda: [
+      {projectId: 'budget', title: 'Budget', leader: 'Lee, Pat'},
+      {text: 'Opening prayer'},
+    ],
+  }, 'https://deaconprojects.web.app', 0).replace(/\r\n /g, '');
+
+  assert.ok(calendar.includes('1. Budget (Leader: Lee\\, Pat)\\n2. Opening prayer\\n'));
+});

@@ -30,13 +30,15 @@ exports.upcomingDeaconMeetings = onCall({region: 'us-central1', invoker: 'public
       endsAt: endsAt.toMillis(),
       location,
       agenda: agenda.flatMap(item => {
-        if (typeof item?.text === 'string') return [{text: item.text}];
+        const leader = typeof item?.leader === 'string' ? item.leader.trim() : '';
+        const leaderField = leader ? {leader} : {};
+        if (typeof item?.text === 'string') return [{text: item.text, ...leaderField}];
         if (!validUid(item?.projectId)) return [];
         const project = projects.get(item.projectId);
         if (project && canReadProject(project, item.projectId, member)) {
-          return [{projectId: item.projectId, title: project.title}];
+          return [{projectId: item.projectId, title: project.title, ...leaderField}];
         }
-        return canManage ? [{projectId: item.projectId, title: 'Unavailable project'}] : [];
+        return canManage ? [{projectId: item.projectId, title: 'Unavailable project', ...leaderField}] : [];
       }),
     };
   }).sort((a, b) => a.startsAt - b.startsAt)};

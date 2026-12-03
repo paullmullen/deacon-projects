@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, App, Button, Card, DatePicker, Dropdown, Form, Input, Modal, Select, Space, Spin, Typography } from "antd";
+import { Alert, App, Button, Card, DatePicker, Dropdown, Form, Input, Modal, Select, Space, Spin, Table, Typography } from "antd";
 import dayjs from "dayjs";
 import { addDoc, collection, deleteDoc, doc, Timestamp, updateDoc } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
@@ -88,7 +88,11 @@ export default function DeaconMeetings({ orgId, role, projects }) {
         startsAt: Timestamp.fromMillis(values.startsAt.valueOf()),
         endsAt: Timestamp.fromMillis(values.endsAt.valueOf()),
         location: values.location.trim(),
-        agenda: (values.agenda || []).map(item => item.projectId ? { projectId: item.projectId } : { text: item.text.trim() }),
+        agenda: (values.agenda || []).map(item => {
+          const topic = item.projectId ? { projectId: item.projectId } : { text: item.text.trim() };
+          const leader = item.leader?.trim();
+          return leader ? { ...topic, leader } : topic;
+        }),
       };
       if (editing.id) await updateDoc(doc(meetingDocs, editing.id), data);
       else await addDoc(meetingDocs, data);
@@ -144,13 +148,23 @@ export default function DeaconMeetings({ orgId, role, projects }) {
             {meeting.agenda.length > 0 && (
               <details style={{ marginTop: 8 }}>
                 <summary>Agenda</summary>
-                <ol>
-                  {meeting.agenda.map((item, index) => (
-                    <li key={index}>{item.projectId
-                      ? <Link to={`/org/${orgId}/projects/${item.projectId}`}>{item.title}</Link>
-                      : item.text}</li>
-                  ))}
-                </ol>
+                <Table size="small" pagination={false}
+                  dataSource={meeting.agenda.map((item, index) => ({ ...item, key: index }))}
+                  columns={[
+                    {
+                      title: "Agenda item",
+                      key: "topic",
+                      render: (_, item) => <span style={{ overflowWrap: "anywhere" }}>{item.key + 1}. {item.projectId
+                        ? <Link to={`/org/${orgId}/projects/${item.projectId}`}>{item.title}</Link>
+                        : item.text}</span>,
+                    },
+                    {
+                      title: "Leader",
+                      dataIndex: "leader",
+                      width: "30%",
+                      render: leader => <span style={{ overflowWrap: "anywhere" }}>{leader || "—"}</span>,
+                    },
+                  ]} />
               </details>
             )}
         </Card>
@@ -185,7 +199,7 @@ export default function DeaconMeetings({ orgId, role, projects }) {
           </Form.Item>
           <Typography.Text strong>Agenda</Typography.Text>
           <Typography.Paragraph type="secondary">
-            Freeform items are public. Linked projects follow the project’s access permissions.
+            Freeform topics and their leaders are public. Linked agenda items and their leaders follow the project’s access permissions.
           </Typography.Paragraph>
           <Form.List name="agenda">
             {(fields, { add, move, remove }) => (
@@ -207,6 +221,10 @@ export default function DeaconMeetings({ orgId, role, projects }) {
                           </Form.Item>
                         );
                       }}
+                    </Form.Item>
+                    <Form.Item name={[field.name, "leader"]} label={`Leader ${index + 1}`}
+                      style={{ flex: "1 1 120px" }}>
+                      <Input maxLength={160} />
                     </Form.Item>
                     <Space size={4}>
                       <Button title="Move up" aria-label={`Move agenda item ${index + 1} up`}

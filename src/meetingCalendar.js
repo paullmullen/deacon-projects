@@ -18,7 +18,10 @@ function foldLine(line) {
 }
 
 export function meetingCalendar(orgId, meeting, dashboardUrl, now = Date.now()) {
-  const agenda = (meeting.agenda || []).map((item, index) => `${index + 1}. ${item.title ?? item.text}`);
+  const agenda = (meeting.agenda || []).map((item, index) => {
+    const topic = `${index + 1}. ${item.title ?? item.text}`;
+    return item.leader ? `${topic} (Leader: ${item.leader})` : topic;
+  });
   const description = [
     'Agenda',
     ...(agenda.length ? agenda : ['No agenda items listed.']),
