@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {test,before,after}=require('node:test');
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
 const {doc,setDoc,updateDoc,deleteDoc,getDoc,getDocs,collection,writeBatch,serverTimestamp}=require('firebase/firestore');
-const {ref,uploadBytes,getBytes,updateMetadata,deleteObject}=require('firebase/storage');
+const {ref,uploadBytes,getBytes,getMetadata,updateMetadata,deleteObject}=require('firebase/storage');
 let env;
 const root='organizations/attachment-org';
 before(async()=>{
@@ -16,6 +16,9 @@ before(async()=>{
   await env.withSecurityRulesDisabled(async context=>{
     const db=context.firestore();
     for(const [uid,role,status]of [['editor','editor','active'],['viewer','viewer','active'],['inactive','editor','inactive']])await setDoc(doc(db,root,'members',uid),{role,status});
+    for (const [uid, role, status] of [['admin', 'admin', 'active'], ['viewer', 'viewer', 'active'], ['inactive', 'admin', 'inactive']]) {
+      await setDoc(doc(db, 'organizations', 'elmbrook', 'members', uid), { role, status });
+    }
     for(const [id,status,visibility]of [['public','active','public'],['private','active','private'],['draft','draft','public'],['closed','closed','public']])await setDoc(doc(db,root,'projects',id),{title:id,status,visibility});
   });
 });
@@ -24,6 +27,25 @@ const context=uid=>uid?env.authenticatedContext(uid):env.unauthenticatedContext(
 const fileRef=(uid,id='private',fileId='document1')=>doc(context(uid).firestore(),root,'projects',id,'attachments',fileId);
 const data=()=>({name:'Brief.pdf',title:'Project brief',description:'',size:4,contentType:'application/pdf',uploadedBy:'editor',uploadedByName:'Editor',createdAt:serverTimestamp(),status:'uploading'});
 const objectRef=(uid,id='private',fileId='document1')=>ref(context(uid).storage(),`${root}/projects/${id}/attachments/${fileId}/file`);
+test('Elmbrook members can download reference PDFs and only active admins can replace them', async () => {
+  const reference = (uid, filename = 'Constitution.pdf') =>
+    ref(context(uid).storage(), `organizations/elmbrook/referenceDocuments/${filename}`);
+  const metadata = { contentType: 'application/pdf', contentDisposition: 'attachment' };
+  const original = new Uint8Array([1]);
+  const replacement = new Uint8Array([2]);
+
+  await assertSucceeds(uploadBytes(reference('admin'), original, metadata));
+  await assertSucceeds(getMetadata(reference('viewer')));
+  await assertFails(getBytes(reference(null)));
+  await assertFails(getBytes(reference('editor')));
+  await assertFails(getBytes(reference('inactive')));
+  await assertFails(uploadBytes(reference('viewer'), replacement, metadata));
+  await assertFails(uploadBytes(reference('inactive'), replacement, metadata));
+  await assertFails(uploadBytes(reference('admin', 'Other.pdf'), replacement, metadata));
+  await assertFails(uploadBytes(reference('admin'), replacement, { ...metadata, contentType: 'text/html' }));
+  await assertSucceeds(uploadBytes(reference('admin'), replacement, metadata));
+  assert.deepEqual(new Uint8Array(await getBytes(reference('viewer'))), replacement);
+});
 test('only active editors can stage files, and metadata is validated',async()=>{
   await assertSucceeds(setDoc(fileRef('editor'),data()));
   await assertFails(setDoc(fileRef('viewer','private','viewer-file'),{...data(),uploadedBy:'viewer'}));

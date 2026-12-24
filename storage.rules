@@ -19,6 +19,17 @@ service firebase.storage {
         && (firestore.get(/databases/(default)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role != 'special_access'
           || projectId in firestore.get(/databases/(default)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.get('projectIds', [])));
     }
+    match /organizations/elmbrook/referenceDocuments/{documentName} {
+      function referenceDocument() {
+        return documentName in ['Constitution.pdf', 'Bylaws.pdf'];
+      }
+      allow get: if referenceDocument() && member('elmbrook');
+      allow create, update: if referenceDocument() && member('elmbrook')
+        && firestore.get(/databases/(default)/documents/organizations/elmbrook/members/$(request.auth.uid)).data.role == 'admin'
+        && request.resource.size > 0 && request.resource.size <= 26214400
+        && request.resource.contentType == 'application/pdf'
+        && request.resource.contentDisposition == 'attachment';
+    }
     match /organizations/{orgId}/projects/{projectId}/attachments/{attachmentId}/file {
       allow get: if readable(orgId,projectId);
       allow create: if resource == null && request.auth != null && editable(orgId,projectId)

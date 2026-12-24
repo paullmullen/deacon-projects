@@ -25,12 +25,19 @@ export function useProjectAttachments(orgId,projectId,enabled,uid) {
 export async function downloadAttachment(orgId,projectId,file,message) {
   try {
     // Derive the path from trusted route IDs rather than a stored URL. No permanent download tokens are exposed.
-    const blob = await getBlob(ref(storage,attachmentPath(orgId,projectId,file.id,file.versionId)),MAX_ATTACHMENT_BYTES);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href=url; a.download=file.name.replace(/[\\/\x00-\x1f]/g,'_'); document.body.appendChild(a); a.click(); a.remove();
-    window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+    await downloadStoredAttachment(ref(storage, attachmentPath(orgId, projectId, file.id, file.versionId)), file.name);
   } catch(error) { message.error(`Unable to download attachment: ${error.message}`); }
+}
+export async function downloadStoredAttachment(fileRef, name) {
+  const blob = await getBlob(fileRef, MAX_ATTACHMENT_BYTES);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name.replace(/[\\/\x00-\x1f]/g, '_');
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 async function changeAttachment(orgId,projectId,id,ready,uid) {
   const project = doc(db,'organizations',orgId,'projects',projectId);

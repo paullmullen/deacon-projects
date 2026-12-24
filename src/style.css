@@ -13,6 +13,16 @@ body{margin:0;background:#f5f7f8;font-family:Inter,system-ui,sans-serif}.shell{m
 .dashboard-section-nav a:hover{background:#eaf3fa}
 .dashboard-section-nav a:focus-visible{outline:3px solid #1677ff;outline-offset:1px;background:#eaf3fa}
 .dashboard-section-heading{scroll-margin-top:140px}
+.dashboard-reference-documents {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .dashboard-reference-documents {
+    grid-template-columns: 1fr;
+  }
+}
 @media(max-width:480px){.dashboard-section-nav{gap:2px}.dashboard-section-nav a{padding:8px 10px;font-size:13px}}
 @media print{.dashboard-section-nav{display:none}}
 
