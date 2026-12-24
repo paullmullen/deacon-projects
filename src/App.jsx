@@ -2,6 +2,7 @@ import ProjectSpecialAccess from "./ProjectSpecialAccess.jsx";
 import DeaconMeetings from "./DeaconMeetings.jsx";
 import PortfolioActivity from "./PortfolioActivity.jsx";
 import PortfolioUpdate from "./PortfolioUpdate.jsx";
+import ReferenceDocumentCard from "./ReferenceDocumentCard.jsx";
 import { normalizeSteps, localDate } from "./nextSteps.js";
 import LeadContact from "./LeadContact";
 import ProjectNavigation from "./ProjectNavigation.jsx";
@@ -378,7 +379,7 @@ function Dashboard({ user }) {
         </Typography.Text>
       </div>
       <nav className="dashboard-section-nav" aria-label="Portal sections">
-        {isMember && orgId === "elmbrook" && <a href="#dashboard-budget">Capital Budget</a>}
+        {isMember && orgId === "elmbrook" && <a href="#dashboard-budget">Reference Documents</a>}
         <a href="#dashboard-meetings">Meeting Agendas</a>
         <a href="#dashboard-projects">Projects</a>
       </nav>
@@ -392,12 +393,18 @@ function Dashboard({ user }) {
       <MembershipStatus orgId={orgId} user={user} role={role} />
       {isMember && orgId === "elmbrook" && (
         <section aria-labelledby="dashboard-budget">
-          <Typography.Title level={2} id="dashboard-budget" className="dashboard-section-heading" tabIndex={-1}>Capital Budget</Typography.Title>
-          <Card size="small">
-            <a href={capitalBudgetUrl} target="_blank" rel="noopener noreferrer">
-              Open Capital Budget ↗
-            </a>
-          </Card>
+          <Typography.Title level={2} id="dashboard-budget" className="dashboard-section-heading" tabIndex={-1}>
+            Reference Documents
+          </Typography.Title>
+          <div className="dashboard-reference-documents">
+            <Card size="small">
+              <a href={capitalBudgetUrl} target="_blank" rel="noopener noreferrer">
+                Capital Budget <span aria-hidden="true">↗</span>
+              </a>
+            </Card>
+            <ReferenceDocumentCard title="Constitution" canUpload={role === "admin"} />
+            <ReferenceDocumentCard title="Bylaws" canUpload={role === "admin"} />
+          </div>
         </section>
       )}
       <section aria-labelledby="dashboard-meetings" style={{ borderTop: "1px solid #d9d9d9", paddingTop: 20 }}>
